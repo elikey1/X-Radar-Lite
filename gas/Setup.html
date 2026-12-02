@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base target="_blank">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#13312a;font:15px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:16px}header{background:#13312a;color:white;border-radius:16px;padding:23px;display:flex;gap:16px;justify-content:space-between;align-items:start}h1,h2,p{margin:0}h1{font-size:28px}h2{font-size:19px}header p{color:#d2ded5;margin-top:4px}#mode{background:#d9f24b;color:#13312a;border-radius:7px;padding:4px 9px;font-weight:700}section{background:#fff;border:1px solid #dce3d9;border-radius:14px;padding:18px;margin-top:12px}section p,ul{margin:8px 0;color:#435d53}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:grid;gap:4px;margin-top:8px;font-weight:600}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:8px;border:1px solid #81948a;border-radius:7px;background:#fff;color:#13312a}textarea{min-height:90px;resize:vertical}button{background:#fff;border:1px solid #81948a;border-radius:7px;padding:8px 12px;color:#13312a;cursor:pointer}button.primary{background:#13312a;color:#fff;border-color:#13312a}button:disabled{opacity:.55;cursor:wait}a{color:#176145}:focus-visible{outline:3px solid #537f25;outline-offset:2px}#notice{overflow-wrap:anywhere;color:#69401b}pre{white-space:pre-wrap;overflow-wrap:anywhere}.history{padding-left:18px}.history li{margin:6px 0;overflow-wrap:anywhere}@media(max-width:480px){main{padding:10px}header{padding:16px}h1{font-size:22px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<header><div><h1>X-Radar Lite</h1><p>安装与运行 / Setup</p></div><span id="mode">—</span></header>
+<section>
+  <h2>环境与授权</h2>
+  <p>请在本人拥有、未共享的 Sheets 副本中操作。Gmail 只读授权可读取整个邮箱，程序仅处理匹配本实例的邮件。推荐使用专用邮箱。</p>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <div class="row"><button type="button" id="refresh">检查状态</button><button type="button" class="primary" id="setup">初始化私有实例</button></div>
+</section>
+<section>
+  <h2>采集配置</h2>
+  <form id="config">
+    <label>主题 <input name="topic" required maxlength="100"></label>
+    <label>X 用户名（空格、逗号或换行分隔）<textarea name="handles" rows="3" required maxlength="500"></textarea></label>
+    <div class="grid">
+      <label>IANA 时区 <input name="timezone" required maxlength="80" value="Asia/Shanghai"></label>
+      <label>简报语言 <select name="language"><option value="zh">中文</option><option value="en">English</option></select></label>
+      <label>第一轮 <input type="time" name="first" value="10:00" required></label>
+      <label>第二轮（留空为每天一轮） <input type="time" name="second" value="22:00"></label>
+    </div>
+    <p>每天两轮时，第一轮须在当地 16:00 前，第二轮在 16:00 或之后。保存新配置会暂停接收。</p>
+    <div class="row"><button class="primary" type="submit">保存并生成 Grok Prompt</button></div>
+  </form>
+  <div id="promptPanel" hidden>
+    <label id="promptLabel" for="prompt">Grok Prompt</label><textarea id="prompt" rows="7" readonly></textarea>
+    <div class="row"><button type="button" id="copy">复制 Prompt</button></div>
+  </div>
+</section>
+<section>
+  <h2>传输与运行</h2>
+  <p id="evidence" role="status">等待状态检查</p>
+  <p>在 Grok 中本人连接 Gmail，完成传输挑战后再发送一批真实采集邮件。自然定时闭环需另行核对。暂停接收后，可在 Grok 中另行暂停采集任务。</p>
+  <div class="row">
+    <button type="button" id="selftest">运行合成自检</button>
+    <button type="button" id="challenge">生成传输挑战</button>
+    <button type="button" id="check">手动检查邮件</button>
+    <button type="button" class="primary" id="start">启动接收</button>
+    <button type="button" id="pause">暂停接收</button>
+    <button type="button" id="uninstall">卸载实例</button>
+  </div>
+</section>
+<section>
+  <h2>私有历史</h2>
+  <p>仅列出已完成归档的可读批次。打开链接需要本人 Drive 权限。</p>
+  <ol class="history" id="history"></ol>
+  <div class="row"><button type="button" id="load">刷新历史</button><button type="button" id="more" hidden>下一页</button></div>
+</section>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const buttons = [...document.querySelectorAll('button')];
+const notice = byId('notice');
+const errors = {
+  BAD_HANDLES: '请输入 1 到 23 个有效的 X 用户名。',
+  BAD_TIMEZONE: '请输入有效的 IANA 时区，例如 Asia/Shanghai。',
+  BAD_SCHEDULE: '请核对每天一轮或两轮的当地时间。',
+  PRIVATE_OWNER_REQUIRED: '请打开本人拥有且未共享的副本。若副本有 XR_PUBLIC_TEMPLATE 标签，先重命名该标签。',
+  REAL_TEST_REQUIRED: '请先通过当前配置的传输挑战和首次真实采集。',
+  INITIALIZE_INSTANCE: '请先在这个副本中初始化。',
+  COPIED_STATE_CONFIRM: '检测到来自其他副本的状态。请确认初始化新的私有实例。',
+  GOOGLE_SERVICE_ERROR: 'Google 服务调用失败。请核对官方授权、服务开关和账号权限。'
+};
+let status = {};
+let cursor = null;
+let busy = false;
+const outcomeLabels = {
+  SEARCH_FAILED: '邮件已接收，采集失败',
+  NO_RESULTS: '有效搜索，零结果（覆盖待查）',
+  HAS_RESULTS: '有效搜索，有情报（内容待查）'
+};
+
+function setStatus(value) {
+  status = value;
+  byId('mode').textContent = value.mode;
+  byId('evidence').textContent = [
+    value.configured ? '配置已保存' : '配置待保存',
+    value.transport ? '传输挑战通过（同一封邮件有 SENT / INBOX）' : '传输挑战待验证',
+    value.real ? '真实接收通过' : '真实接收待验证',
+    value.lastTrigger ? '上次触发 ' + value.lastTrigger : '自然定时待验证',
+    value.lastPoll ? '上次检查 ' + value.lastPoll : '',
+    value.lastBatch ? '最新批次 ' + value.lastBatch.run + ' · ' + value.lastBatch.received : '',
+    outcomeLabels[value.lastBatch?.outcome] || '',
+    value.deferred ? '待重试 ' + value.deferred : '',
+    value.overdue ? '过宽限期仍未见计划批次 ' + value.overdue : '',
+    value.lastError || ''
+  ].filter(Boolean).join(' · ');
+}
+
+function rpc(action, data) {
+  if (busy) return Promise.resolve(null);
+  busy = true;
+  buttons.forEach(button => { button.disabled = true; });
+  notice.textContent = '正在检查…';
+  return new Promise(resolve => {
+    function finish(value) {
+      busy = false;
+      buttons.forEach(button => { button.disabled = false; });
+      if (value.error) {
+        notice.textContent = (errors[value.error] || '操作未完成。') + ' [' + value.error + ']';
+        resolve(null);
+        return;
+      }
+      notice.textContent = value.version ? '候选版本 ' + value.version : '';
+      if (value.mode) setStatus(value);
+      if (action === 'status' && value.settings) {
+        const form = byId('config').elements;
+        form.topic.value = value.settings.topic;
+        form.handles.value = value.settings.handles.join('\n');
+        form.timezone.value = value.settings.timezone;
+        form.language.value = value.settings.language;
+        form.first.value = value.settings.times[0];
+        form.second.value = value.settings.times[1] || '';
+      }
+      if (value.selftest) notice.textContent = '合成协议自检 PASS。';
+      if (value.prompt) {
+        byId('prompt').value = value.prompt;
+        byId('promptPanel').hidden = false;
+      }
+      resolve(value);
+    }
+    if (!window.google?.script?.run) {
+      finish({error:'GOOGLE_SERVICE_ERROR'});
+      return;
+    }
+    google.script.run.withSuccessHandler(finish)
+      .withFailureHandler(() => finish({error:'GOOGLE_SERVICE_ERROR'})).xrUi(action, data);
+  });
+}
+
+byId('refresh').onclick = () => rpc('status');
+byId('setup').onclick = async () => {
+  const value = await rpc('status');
+  if (!value) return;
+  if (value.copied && !confirm('为当前副本创建新实例，忽略旧实例状态？')) return;
+  await rpc('setup', {reset: !!value.copied});
+};
+byId('config').onsubmit = event => {
+  event.preventDefault();
+  const f = new FormData(event.currentTarget);
+  const times = [f.get('first'), f.get('second')].filter(Boolean);
+  if (times.length === 2 && !(times[0] < '16:00' && times[1] >= '16:00')) {
+    notice.textContent = errors.BAD_SCHEDULE;
+    return;
+  }
+  return rpc('configure', {topic:f.get('topic'), handles:f.get('handles'),
+    timezone:f.get('timezone'), schedule_times:times, language:f.get('language')});
+};
+byId('copy').onclick = async () => {
+  const element = byId('prompt');
+  try {
+    await navigator.clipboard.writeText(element.value);
+    notice.textContent = '已复制 Prompt。';
+  } catch {
+    element.focus();
+    element.select();
+    notice.textContent = '已选中 Prompt，请使用系统复制快捷键。';
+  }
+};
+byId('selftest').onclick = () => rpc('selftest');
+byId('challenge').onclick = () => {
+  if (status.mode === 'RUNNING' && !confirm('生成挑战会暂停接收。继续？')) return;
+  rpc('challenge');
+};
+byId('check').onclick = () => rpc('check');
+byId('start').onclick = () => {
+  if (confirm('为本实例每 15 分钟轮询邮件？')) rpc('start', {confirmed:true});
+};
+byId('pause').onclick = () => rpc('pause');
+byId('uninstall').onclick = async () => {
+  if (!confirm('移除当前实例配置并保留归档？')) return;
+  if (await rpc('uninstall', {confirmed:true})) {
+    byId('history').replaceChildren();
+    byId('more').hidden = true;
+    byId('prompt').value = '';
+    byId('promptPanel').hidden = true;
+    cursor = null;
+  }
+};
+function archiveLink(url, label) {
+  const a = document.createElement('a');
+  if (/^https:\/\/drive\.google\.com\/open\?id=[A-Za-z0-9_-]{1,200}$/.test(url)) a.href = url;
+  a.textContent = label;
+  a.rel = 'noopener noreferrer';
+  return a;
+}
+async function history(append) {
+  const value = await rpc('history', {next:append ? cursor : null});
+  if (!value) return;
+  const list = byId('history');
+  if (!append) list.replaceChildren();
+  for (const batch of value.batches) {
+    const item = document.createElement('li');
+    item.append(batch.run + ' · ' + batch.received + ' · ' + batch.state + ' · ',
+      archiveLink(batch.html, 'HTML'), ' · ', archiveLink(batch.json, 'JSON'));
+    list.append(item);
+  }
+  cursor = value.next;
+  byId('more').hidden = !cursor;
+  if (!list.children.length) notice.textContent = '暂无可读归档。';
+}
+byId('load').onclick = () => history(false);
+byId('more').onclick = () => history(true);
+rpc('status');
+</script>
+</body>
+</html>

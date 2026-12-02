@@ -1,0 +1,22 @@
+{
+  "name": "x-radar-lite",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "demo": "node scripts/demo.cjs",
+    "install:check": "node installer/install.cjs --dry-run"
+  },
+  "devDependencies": {
+    "@google/clasp": "3.4.1"
+  },
+  "overrides": {
+    "@google/clasp": {
+      "zod": "4.6.7"
+    },
+    "gaxios": "7.1.4"
+  }
+}

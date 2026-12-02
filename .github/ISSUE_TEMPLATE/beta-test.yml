@@ -1,0 +1,70 @@
+name: Runtime issue or Beta test / 运行问题与 Beta 反馈
+description: Report a sanitized installation or run result for X-Radar Lite
+title: "[Beta test] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use synthetic examples or redacted counts and error codes.
+        此反馈为公开 Issue。禁止上传邮箱地址、邮件正文、私人账号、私有链接或标识、密码、Token、Cookie、验证码及凭据。
+        Do not include passwords, tokens, cookies, authorization codes, private account details, email addresses or bodies, private URLs, resource IDs, challenge codes, or screenshots that disclose them. Report possible security exposure through the private channel in SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Candidate version / 版本
+      placeholder: v1.0.0-beta.1
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Installation method / 安装方式
+      options:
+        - CLI
+        - Manual Sheets import
+        - Other or not attempted
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Stage reached / 进行到哪一步
+      options:
+        - Dependency or file checks
+        - Google OAuth or initial setup
+        - Grok Gmail connector or transmission challenge
+        - First manual collection
+        - Scheduled Grok or Apps Script execution
+        - Drive archive or history
+        - Completed or other
+    validations:
+      required: true
+  - type: textarea
+    id: permissions
+    attributes:
+      label: Google OAuth and Grok Gmail connector / 授权与连接器
+      description: Describe observable consent or connector results, with sanitized error codes and scope names. Use “not attempted” if appropriate.
+  - type: textarea
+    id: collection
+    attributes:
+      label: First collection and scheduled run / 首次采集与定时执行
+      description: Report separately what ran manually and what ran naturally, with approximate times, counts, and outcomes. Note if there was no run or no evidence.
+  - type: textarea
+    id: allowance
+    attributes:
+      label: Observable model usage / 可观察的额度变化
+      description: Give the model or platform mode, observed allowance units and change, and approximate source count. Record actual token counts separately if exposed.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Redacted reproduction steps and result / 脱敏复现步骤
+      description: Include the expected versus observed result and sanitized error codes. Replace real inputs with synthetic ones.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check / 脱敏确认
+      options:
+        - label: I removed credentials, personal information, private URLs and real mail contents.
+          required: true

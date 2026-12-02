@@ -1,0 +1,40 @@
+name: Installation issue / 安装问题
+description: Report a problem setting up the Beta
+title: "[Install] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues can become public. Share synthetic examples or redacted error codes only.
+        请勿附带密码、Token、Cookie、验证码、账号或邮箱、真实邮件正文、私有链接或文件 ID。
+        Keep credentials, account details, email, private links, and resource IDs out of this report.
+  - type: dropdown
+    id: route
+    attributes:
+      label: Installation route / 安装方式
+      options:
+        - CLI
+        - Manual Sheets import
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: X-Radar Lite version / 版本
+      placeholder: v1.0.0-beta.1
+    validations:
+      required: true
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: Step and sanitized error / 步骤与脱敏错误
+      description: Include your operating system, the step, and a redacted error. If relevant, list consent scope names without personal information.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check / 脱敏确认
+      options:
+        - label: I removed personal and private data from this report.
+          required: true

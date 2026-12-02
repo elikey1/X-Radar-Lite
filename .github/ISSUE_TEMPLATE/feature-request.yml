@@ -1,0 +1,31 @@
+name: Feature suggestion / 功能建议
+description: Describe a workflow improvement for the project
+title: "[Suggestion] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues can become public. If an example helps, use fictitious data.
+        请勿贴上密码、Token、Cookie、验证码、账号或邮箱、真实邮件正文、私有链接或文件 ID。
+        Keep credentials, account details, real mail, private links, and resource IDs out of this report.
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Workflow or problem / 使用场景
+      description: What are you trying to do, and where do you get stuck?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed improvement / 建议
+      description: Describe the change and an example of what you would expect.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check / 脱敏确认
+      options:
+        - label: I removed personal and private data from this report.
+          required: true

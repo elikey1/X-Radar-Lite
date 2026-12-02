@@ -1,0 +1,14 @@
+node_modules/
+.env*
+.clasp.json
+.clasprc.json
+*credential*
+*token*
+*session*
+*.pem
+*.key
+.DS_Store
+*.log
+dist/
+private/
+archives/
